@@ -767,7 +767,7 @@ html[lang=en] .work .acts a,html[lang=en] .work .acts button{font-family:var(--l
       </label>
       <label class="full"><span data-i="fm_msg">احكيلنا عن مشروعك</span><textarea id="fm-msg" name="message" required></textarea></label>
       <div class="full form-actions"><button class="btn btn-primary" type="submit" data-i="fm_send">ابعت الطلب</button><button class="btn btn-wa" type="button" id="fm-wa" data-i="fm_wa">ابعت على واتساب</button></div>
-      <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p class="ok" id="fm-ok" hidden></p>
     </form>
   </div>
@@ -832,7 +832,7 @@ const T = {
   b_h:"من مدونة Apex",b_p:"مقالات بسيطة بتساعدك تاخد قرارات تقنية صح لشركتك.",read:"دقايق قراءة",
   ct_h:"يلا نبدأ مشروعك",ct_p:"ابعتلنا فكرتك وهنرد عليك خلال يوم عمل واحد.",ct_wa:"واتساب",ct_mail:"البريد الإلكتروني",ct_addr_h:"العنوان",ct_addr:"القاهرة، مصر",
   fm_name:"الاسم",fm_phone:"رقم الموبايل",fm_email:"البريد الإلكتروني",fm_service:"الخدمة",fm_msg:"احكيلنا عن مشروعك",fm_send:"ابعت الطلب",
-  fm_err:"من فضلك اكتب الاسم ورقم الموبايل وتفاصيل المشروع.",fm_done:"وصلنا طلبك يا {name}! هنرد عليك خلال يوم عمل واحد.",fm_sending:"بيتبعت...",fm_fail:"حصلت مشكلة في الإرسال. جرّب تاني، أو ابعتلنا على واتساب.",
+  fm_err:"من فضلك اكتب الاسم ورقم الموبايل وتفاصيل المشروع.",fm_done:"وصلنا طلبك يا {name}! هنرد عليك خلال يوم عمل واحد.",fm_sending:"بيتبعت...",fm_activate:"الفورم لسه مش متفعّل. من فضلك ابعتلنا على واتساب دلوقتي.",fm_fail:"حصلت مشكلة في الإرسال. جرّب تاني، أو ابعتلنا على واتساب.",
   ft:"© 2026 Apex Tech Services. كل الحقوق محفوظة.",
   nav_term:"التيرمنال",tm_h:"كلّم Apex من التيرمنال",tm_p:"اكتب أمر زي ما المبرمجين بيعملوا، أو دوس على واحد من الأوامر تحت.",
   fq_h:"أسئلة بتتسأل كتير",fq_p:"لو سؤالك مش هنا، ابعتهولنا على الواتساب.",
@@ -871,7 +871,7 @@ const T = {
   b_h:"From the Apex blog",b_p:"Plain-language articles that help you make the right technical calls.",read:"min read",
   ct_h:"Let's start your project",ct_p:"Send us your idea and we'll reply within one business day.",ct_wa:"WhatsApp",ct_mail:"Email",ct_addr_h:"Address",ct_addr:"Cairo, Egypt",
   fm_name:"Name",fm_phone:"Mobile number",fm_email:"Email",fm_service:"Service",fm_msg:"Tell us about your project",fm_send:"Send request",
-  fm_err:"Please fill in your name, mobile number and project details.",fm_done:"Thanks {name}, we've got your request! We'll reply within one business day.",fm_sending:"Sending...",fm_fail:"Something went wrong sending your request. Please try again, or message us on WhatsApp.",
+  fm_err:"Please fill in your name, mobile number and project details.",fm_done:"Thanks {name}, we've got your request! We'll reply within one business day.",fm_sending:"Sending...",fm_activate:"This form isn't activated yet. Please message us on WhatsApp for now.",fm_fail:"Something went wrong sending your request. Please try again, or message us on WhatsApp.",
   ft:"© 2026 Apex Tech Services. All rights reserved.",
   nav_term:"Terminal",tm_h:"Talk to Apex from the terminal",tm_p:"Type a command the way developers do, or tap one of the commands below.",
   fq_h:"Frequently asked questions",fq_p:"If your question isn't here, send it to us on WhatsApp.",
@@ -1139,8 +1139,10 @@ $('#send-est').addEventListener('click', () => {
   $('#fm-service').value = calc.type;
 });
 
-/* project requests are emailed to the Apex inbox through FormSubmit (formsubmit.co) */
-const FORM_ENDPOINT = 'https://formsubmit.co/ajax/apextechservices.21@gmail.com';
+/* project requests are emailed to the Apex inbox through Web3Forms (web3forms.com).
+   The access key is public by design: it only lets this form send to the inbox it was created for. */
+const FORM_ENDPOINT = 'https://api.web3forms.com/submit';
+const WEB3FORMS_KEY = '9782e172-94fd-4389-b61c-0d969f9db6a2';
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.target, ok = $('#fm-ok'), btn = form.querySelector('button[type=submit]');
@@ -1148,7 +1150,7 @@ $('#form').addEventListener('submit', async e => {
   const email = $('#fm-email').value.trim(), sel = $('#fm-service');
   const bad = text => { ok.hidden = false; ok.textContent = text; ok.style.color = '#FF8CA0'; ok.style.borderColor = 'rgba(255,77,106,.4)'; ok.style.background = 'rgba(255,77,106,.08)'; };
   if (!name || !phone || !msg) return bad(t('fm_err'));
-  if (form.querySelector('[name=_honey]').value) return;           // spam bot
+  if (form.querySelector('[name=botcheck]').checked) return;       // spam bot (humans never see or tick this)
   const label = btn.textContent;
   btn.textContent = t('fm_sending'); form.classList.add('fm-sending'); ok.hidden = true;
   try {
@@ -1156,9 +1158,10 @@ $('#form').addEventListener('submit', async e => {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
       body: JSON.stringify({
-        _subject: `New project request from ${name} — Apex website`,
-        _template: 'table', _captcha: 'false',
-        ...(email ? {_replyto: email} : {}),
+        access_key: WEB3FORMS_KEY,
+        subject: `New project request from ${name} — Apex website`,
+        from_name: 'Apex Tech Services website',
+        ...(email ? {replyto: email} : {}),
         Name: name, Phone: phone, Email: email || '—',
         Service: sel.options[sel.selectedIndex].text,
         Details: msg,
@@ -1166,7 +1169,10 @@ $('#form').addEventListener('submit', async e => {
       })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || res.status);
+    if (!res.ok || String(data.success) !== 'true') {
+      console.warn('Web3Forms:', res.status, data);
+      throw new Error(data.message || res.status);
+    }
     ok.hidden = false; ok.removeAttribute('style');
     ok.textContent = t('fm_done').replace('{name}', name);
     form.reset();
